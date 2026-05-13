@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+langchain
+langchain-community
+langchain-openai
+langchain-text-splitters
+faiss-cpu
+python-dotenv
+requests
+pydantic
+tiktoken
+openai
+httpx
+langchain-groq
+sentence-transformers

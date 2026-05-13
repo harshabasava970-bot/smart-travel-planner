@@ -1,0 +1,501 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Travel Planner ✈️</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Nunito','Verdana',sans-serif;background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);min-height:100vh;padding:20px 20px 120px;}
+/* DATE PICKER */
+input[type="date"]{width:100%;padding:12px 15px;border-radius:10px;border:2px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:white;font-size:1rem;outline:none;transition:border 0.3s;font-family:'Nunito','Verdana',sans-serif;cursor:pointer;}
+input[type="date"]:focus{border-color:#ffd200;}
+input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(1);cursor:pointer;font-size:1.2rem;}
+.date-info{margin-top:6px;font-size:0.78rem;color:rgba(255,255,255,0.5);}
+.date-badge{display:inline-block;background:rgba(247,151,30,0.2);border:1px solid #f7971e;border-radius:20px;padding:3px 12px;font-size:0.8rem;color:#ffd200;margin-top:4px;}
+.container{max-width:1000px;margin:0 auto;}
+
+/* HEADER */
+.header{text-align:center;color:white;padding:30px 20px;margin-bottom:20px;}
+.header h1{font-size:2.8rem;background:linear-gradient(90deg,#f7971e,#ffd200,#f7971e);-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 2s infinite;}
+@keyframes shimmer{0%,100%{filter:brightness(1);}50%{filter:brightness(1.3);}}
+.header p{color:rgba(255,255,255,0.8);font-size:1.1rem;margin-top:8px;}
+
+/* CARD */
+.card{background:rgba(255,255,255,0.07);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.15);border-radius:20px;padding:30px;margin-bottom:20px;color:white;}
+.card h2{font-size:1.3rem;margin-bottom:20px;color:#ffd200;}
+
+/* FORM */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;}
+@media(max-width:600px){.form-row{grid-template-columns:1fr;}}
+label{display:block;font-size:0.9rem;color:rgba(255,255,255,0.7);margin-bottom:6px;}
+select{width:100%;padding:12px 15px;border-radius:10px;border:2px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:white;font-size:1rem;cursor:pointer;outline:none;transition:border 0.3s;}
+select:focus{border-color:#ffd200;}
+select option{background:#302b63;color:white;}
+
+/* BUTTON */
+.btn-plan{width:100%;padding:16px;background:linear-gradient(135deg,#f7971e,#ffd200);color:#1a1a2e;border:none;border-radius:12px;font-size:1.1rem;font-weight:700;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;letter-spacing:0.5px;}
+.btn-plan:hover{transform:translateY(-3px);box-shadow:0 8px 25px rgba(247,151,30,0.4);}
+.btn-plan:disabled{opacity:0.6;cursor:not-allowed;transform:none;}
+
+/* LOADING */
+.loading{display:none;text-align:center;padding:30px;}
+.loading.active{display:block;}
+.spinner{width:55px;height:55px;border:5px solid rgba(255,255,255,0.1);border-top:5px solid #ffd200;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 15px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading p{color:#ffd200;font-size:1rem;font-weight:600;}
+.loading-step{color:rgba(255,255,255,0.6);font-size:0.9rem;margin-top:8px;}
+
+/* WEATHER */
+.weather-section{display:none;margin-bottom:20px;}
+.weather-section.active{display:block;}
+.weather-box{background:linear-gradient(135deg,#1a6fc4,#0a3d7a);border-radius:20px;padding:20px;}
+.weather-box h3{color:white;margin-bottom:15px;font-size:1.1rem;}
+.weather-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;}
+.w-item{background:rgba(255,255,255,0.15);border-radius:12px;padding:12px;text-align:center;color:white;}
+.w-item .wi{font-size:1.6rem;}
+.w-item .wl{font-size:0.7rem;opacity:0.7;text-transform:uppercase;margin:4px 0;}
+.w-item .wv{font-size:0.95rem;font-weight:700;}
+
+/* ROUTE BADGE */
+.route-badge{display:flex;align-items:center;justify-content:center;gap:12px;background:linear-gradient(135deg,#f7971e,#ffd200);color:#1a1a2e;border-radius:50px;padding:12px 24px;margin-bottom:24px;font-weight:700;font-size:1.1rem;}
+
+/* RESULT SECTIONS - fade in */
+.result-section{display:none;opacity:0;transform:translateY(20px);transition:all 0.5s ease;}
+.result-section.show{display:block;opacity:1;transform:translateY(0);}
+
+/* INFO CARDS GRID */
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:20px;}
+.info-card{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:16px;padding:20px;transition:transform 0.2s;}
+.info-card:hover{transform:translateY(-4px);}
+.info-card .ic-icon{font-size:2rem;margin-bottom:10px;}
+.info-card .ic-title{font-size:0.8rem;color:rgba(255,255,255,0.6);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+.info-card .ic-value{font-size:1rem;color:white;font-weight:600;line-height:1.5;}
+
+/* TIMELINE */
+.timeline{position:relative;padding:10px 0;margin-bottom:20px;}
+.timeline::before{content:'';position:absolute;left:24px;top:0;bottom:0;width:3px;background:linear-gradient(to bottom,#f7971e,#ffd200,#f7971e);}
+.tl-item{display:flex;gap:16px;margin-bottom:20px;align-items:flex-start;}
+.tl-dot{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;z-index:1;border:3px solid #ffd200;}
+.tl-dot.start{background:#f7971e;}
+.tl-dot.mid{background:#302b63;}
+.tl-dot.end{background:#27ae60;}
+.tl-content{background:rgba(255,255,255,0.07);border-radius:12px;padding:14px 18px;flex:1;color:white;}
+.tl-content strong{color:#ffd200;display:block;margin-bottom:4px;}
+
+/* TRANSPORT TABLE */
+.transport-table{width:100%;border-collapse:collapse;margin-bottom:20px;}
+.transport-table th{background:rgba(247,151,30,0.3);color:#ffd200;padding:12px;text-align:left;font-size:0.85rem;text-transform:uppercase;}
+.transport-table td{padding:12px;border-bottom:1px solid rgba(255,255,255,0.08);color:white;font-size:0.95rem;}
+.transport-table tr:hover td{background:rgba(255,255,255,0.05);}
+.stars{color:#ffd200;}
+.badge-best{background:#27ae60;color:white;font-size:0.7rem;padding:2px 8px;border-radius:20px;margin-left:6px;font-weight:700;}
+
+/* TIPS */
+.tips-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;}
+.tip-item{background:rgba(255,255,255,0.06);border-left:4px solid #ffd200;border-radius:8px;padding:12px 16px;color:rgba(255,255,255,0.85);font-size:0.9rem;line-height:1.5;}
+
+/* PROCESSING TIME */
+.proc-time{text-align:right;color:rgba(255,255,255,0.4);font-size:0.8rem;margin-top:10px;}
+
+/* ERROR */
+.error-box{display:none;background:rgba(220,53,69,0.2);border:2px solid #dc3545;border-radius:16px;padding:20px;color:#ff6b7a;margin-bottom:20px;}
+.error-box.active{display:block;}
+
+/* ===== CHATBOX ===== */
+.chat-toggle{position:fixed;bottom:30px;right:30px;width:60px;height:60px;background:linear-gradient(135deg,#f7971e,#ffd200);border:none;border-radius:50%;font-size:1.6rem;cursor:pointer;box-shadow:0 4px 20px rgba(247,151,30,0.5);z-index:1000;transition:transform 0.2s;}
+.chat-toggle:hover{transform:scale(1.1);}
+.chat-window{position:fixed;bottom:100px;right:30px;width:340px;height:450px;background:#1a1a2e;border:1px solid rgba(255,255,255,0.15);border-radius:20px;display:none;flex-direction:column;z-index:999;box-shadow:0 10px 40px rgba(0,0,0,0.5);overflow:hidden;}
+.chat-window.open{display:flex;}
+.chat-header{background:linear-gradient(135deg,#f7971e,#ffd200);padding:15px 20px;color:#1a1a2e;font-weight:700;font-size:1rem;display:flex;justify-content:space-between;align-items:center;}
+.chat-close{background:none;border:none;font-size:1.2rem;cursor:pointer;color:#1a1a2e;}
+.chat-messages{flex:1;overflow-y:auto;padding:15px;display:flex;flex-direction:column;gap:10px;}
+.chat-messages::-webkit-scrollbar{width:4px;}
+.chat-messages::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.2);border-radius:4px;}
+.msg{max-width:85%;padding:10px 14px;border-radius:14px;font-size:0.88rem;line-height:1.5;animation:fadeUp 0.3s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.msg.bot{background:rgba(255,255,255,0.1);color:white;align-self:flex-start;border-bottom-left-radius:4px;}
+.msg.user{background:linear-gradient(135deg,#f7971e,#ffd200);color:#1a1a2e;align-self:flex-end;border-bottom-right-radius:4px;font-weight:600;}
+.msg.typing{background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.6);align-self:flex-start;}
+.chat-input-row{display:flex;gap:8px;padding:12px;border-top:1px solid rgba(255,255,255,0.1);}
+.chat-input{flex:1;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:10px;padding:10px 14px;color:white;font-size:0.9rem;outline:none;}
+.chat-input::placeholder{color:rgba(255,255,255,0.4);}
+.chat-send{background:linear-gradient(135deg,#f7971e,#ffd200);border:none;border-radius:10px;padding:10px 14px;cursor:pointer;font-size:1rem;color:#1a1a2e;font-weight:700;}
+.quick-btns{display:flex;flex-wrap:wrap;gap:6px;padding:0 15px 10px;}
+.qbtn{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:20px;padding:5px 12px;color:rgba(255,255,255,0.8);font-size:0.78rem;cursor:pointer;transition:background 0.2s;}
+.qbtn:hover{background:rgba(247,151,30,0.3);}
+
+/* FOOTER */
+.footer{text-align:center;color:rgba(255,255,255,0.4);margin-top:20px;font-size:0.85rem;}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1>✈️ Smart Travel Planner</h1>
+    <p>AI-powered travel planning · Live weather · Free to use</p>
+  </div>
+
+  <!-- FORM CARD -->
+  <div class="card">
+    <h2>🗺️ Plan Your Journey</h2>
+    <div class="form-row">
+      <div>
+        <label>📍 From (Source)</label>
+        <select id="source">
+          <option value="">-- Select Source --</option>
+          <option>Krishnankoil</option><option>Madurai</option>
+          <option>Chennai</option><option>Vuyyuru</option>
+          <option>Vijayawada</option><option>Hyderabad</option>
+        </select>
+      </div>
+      <div>
+        <label>🏁 To (Destination)</label>
+        <select id="destination">
+          <option value="">-- Select Destination --</option>
+          <option>Krishnankoil</option><option>Madurai</option>
+          <option>Chennai</option><option>Vuyyuru</option>
+          <option>Vijayawada</option><option>Hyderabad</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label>📅 Travel Date</label>
+        <input type="date" id="travelDate">
+        <div class="date-info">Select your preferred travel date</div>
+      </div>
+      <div style="display:flex;align-items:flex-end;">
+        <div id="dateDisplay" style="width:100%;background:rgba(255,255,255,0.05);border:2px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px 15px;color:rgba(255,255,255,0.5);font-size:0.9rem;min-height:48px;">
+          📅 No date selected yet
+        </div>
+      </div>
+    </div>
+    <button class="btn-plan" id="planBtn" onclick="planTravel()">🚀 Plan My Travel</button>
+  </div>
+
+  <!-- LOADING -->
+  <div class="card loading" id="loadingCard">
+    <div class="spinner"></div>
+    <p>🤖 AI is crafting your perfect journey...</p>
+    <div class="loading-step" id="loadingStep">Initializing...</div>
+  </div>
+
+  <!-- WEATHER -->
+  <div class="weather-section" id="weatherSection">
+    <div class="weather-box">
+      <h3>🌤️ Live Weather at Destination</h3>
+      <div class="weather-grid" id="weatherGrid"></div>
+    </div>
+  </div>
+
+  <!-- ROUTE BADGE -->
+  <div class="result-section" id="routeBadgeSection">
+    <div class="route-badge" id="routeBadge"></div>
+  </div>
+
+  <!-- INFO CARDS -->
+  <div class="result-section" id="infoCardsSection">
+    <div class="info-grid" id="infoGrid"></div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="result-section card" id="timelineSection">
+    <h2>🛤️ Journey Timeline</h2>
+    <div class="timeline" id="timeline"></div>
+  </div>
+
+  <!-- TRANSPORT TABLE -->
+  <div class="result-section card" id="tableSection">
+    <h2>🚌 Transport Comparison</h2>
+    <div style="overflow-x:auto;">
+      <table class="transport-table">
+        <thead><tr><th>Mode</th><th>Duration</th><th>Cost</th><th>Comfort</th><th>Best For</th></tr></thead>
+        <tbody id="transportBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- AI PLAN -->
+  <div class="result-section card" id="aiPlanSection">
+    <h2>🤖 Full AI Travel Plan</h2>
+    <div id="aiPlanText" style="color:rgba(255,255,255,0.85);line-height:1.9;font-size:0.95rem;white-space:pre-wrap;"></div>
+    <div class="proc-time" id="procTime"></div>
+  </div>
+
+  <!-- TIPS -->
+  <div class="result-section card" id="tipsSection">
+    <h2>💡 Quick Travel Tips</h2>
+    <div class="tips-grid" id="tipsGrid"></div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-box" id="errorBox"><strong>❌ Error:</strong> <span id="errorMsg"></span></div>
+
+  <div class="footer">Powered by Groq AI · RAG Architecture · HuggingFace Embeddings · All Free 🎉</div>
+</div>
+
+<!-- CHATBOX TOGGLE -->
+<button class="chat-toggle" onclick="toggleChat()" title="Ask me anything!">💬</button>
+
+<!-- CHAT WINDOW -->
+<div class="chat-window" id="chatWindow">
+  <div class="chat-header">
+    <span>🤖 Travel Assistant</span>
+    <button class="chat-close" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-messages" id="chatMessages">
+    <div class="msg bot">👋 Hi! I'm your travel assistant. Ask me anything about travel, routes, tips, or how to use this app!</div>
+  </div>
+  <div class="quick-btns" id="quickBtns">
+    <button class="qbtn" onclick="quickAsk('How do I use this app?')">How to use?</button>
+    <button class="qbtn" onclick="quickAsk('What cities are available?')">Available cities?</button>
+    <button class="qbtn" onclick="quickAsk('Which is the cheapest way to travel?')">Cheapest travel?</button>
+    <button class="qbtn" onclick="quickAsk('What is the best time to visit Hyderabad?')">Best time?</button>
+    <button class="qbtn" onclick="quickAsk('Is it safe to travel alone?')">Safety tips?</button>
+  </div>
+  <div class="chat-input-row">
+    <input class="chat-input" id="chatInput" placeholder="Ask anything..." onkeypress="if(event.key==='Enter')sendChat()">
+    <button class="chat-send" onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<script>
+// ===== LOADING MESSAGES =====
+const steps = ["🌤️ Fetching live weather...","📚 Searching knowledge base...","🗺️ Analyzing routes...","🤖 Generating AI plan...","✨ Almost ready..."];
+let stepIdx=0, stepTimer=null;
+function startSteps(){stepIdx=0;document.getElementById('loadingStep').textContent=steps[0];stepTimer=setInterval(()=>{stepIdx=(stepIdx+1)%steps.length;document.getElementById('loadingStep').textContent=steps[stepIdx];},2500);}
+function stopSteps(){clearInterval(stepTimer);}
+
+// ===== DATE SETUP =====
+const dateInput = document.getElementById('travelDate');
+const today = new Date();
+const yyyy = today.getFullYear();
+const mm = String(today.getMonth()+1).padStart(2,'0');
+const dd = String(today.getDate()).padStart(2,'0');
+dateInput.min = `${yyyy}-${mm}-${dd}`;  // Can't select past dates
+
+dateInput.addEventListener('change', function(){
+  if(this.value){
+    const d = new Date(this.value);
+    const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const dayName = days[d.getDay()];
+    const formatted = `${dayName}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    // Check if weekend
+    const isWeekend = d.getDay()===0 || d.getDay()===6;
+    // Days from today
+    const diffTime = d - today;
+    const diffDays = Math.ceil(diffTime / (1000*60*60*24));
+    let badge = '';
+    if(diffDays===0) badge='<span class="date-badge">Today</span>';
+    else if(diffDays===1) badge='<span class="date-badge">Tomorrow</span>';
+    else if(isWeekend) badge='<span class="date-badge">Weekend 🎉</span>';
+    else badge=`<span class="date-badge">In ${diffDays} days</span>`;
+    document.getElementById('dateDisplay').innerHTML=`📅 <strong>${formatted}</strong><br>${badge}`;
+  } else {
+    document.getElementById('dateDisplay').innerHTML='📅 No date selected yet';
+  }
+});
+
+// ===== SHOW/HIDE HELPERS =====
+function showLoading(){document.getElementById('loadingCard').classList.add('active');document.getElementById('planBtn').disabled=true;document.getElementById('planBtn').textContent='⏳ Planning...';startSteps();hideResults();}
+function hideLoading(){document.getElementById('loadingCard').classList.remove('active');document.getElementById('planBtn').disabled=false;document.getElementById('planBtn').textContent='🚀 Plan My Travel';stopSteps();}
+function hideResults(){['weatherSection','routeBadgeSection','infoCardsSection','timelineSection','tableSection','aiPlanSection','tipsSection'].forEach(id=>{const el=document.getElementById(id);el.classList.remove('active','show');});document.getElementById('errorBox').classList.remove('active');}
+
+// ===== REVEAL ANIMATION =====
+function revealSection(id, delay){setTimeout(()=>{const el=document.getElementById(id);el.classList.add('show');},delay);}
+
+// ===== WEATHER =====
+function showWeather(w){
+  const g=document.getElementById('weatherGrid');
+  g.innerHTML=`
+    <div class="w-item"><div class="wi">🌡️</div><div class="wl">Temp</div><div class="wv">${w.temperature||'N/A'}</div></div>
+    <div class="w-item"><div class="wi">🌤️</div><div class="wl">Condition</div><div class="wv">${w.description||'N/A'}</div></div>
+    <div class="w-item"><div class="wi">💧</div><div class="wl">Humidity</div><div class="wv">${w.humidity||'N/A'}</div></div>
+    <div class="w-item"><div class="wi">💨</div><div class="wl">Wind</div><div class="wv">${w.wind_speed||'N/A'}</div></div>
+    ${w.feels_like?`<div class="w-item"><div class="wi">🤔</div><div class="wl">Feels Like</div><div class="wv">${w.feels_like}</div></div>`:''}
+  `;
+  if(w.forecast_note){
+    const note=document.createElement('div');
+    note.style.cssText='margin-top:10px;font-size:0.8rem;color:rgba(255,255,255,0.7);background:rgba(0,0,0,0.2);border-radius:8px;padding:8px 12px;';
+    note.textContent='ℹ️ '+w.forecast_note;
+    document.querySelector('.weather-box').appendChild(note);
+  }
+  document.getElementById('weatherSection').classList.add('active');
+}
+
+// ===== TRANSPORT DATA =====
+const transportData = {
+  "Chennai-Madurai":     [{m:"✈️ Flight",d:"1 hr",c:"₹2500-6000",s:"⭐⭐⭐⭐⭐",b:"Fastest",best:true},{m:"🚂 Train",d:"7 hrs",c:"₹200-1500",s:"⭐⭐⭐⭐",b:"Budget"},{m:"🚌 Bus",d:"8 hrs",c:"₹400-800",s:"⭐⭐⭐",b:"Cheapest"},{m:"🚕 Taxi",d:"7 hrs",c:"₹6000-9000",s:"⭐⭐⭐⭐⭐",b:"Comfort"}],
+  "Madurai-Chennai":     [{m:"✈️ Flight",d:"1 hr",c:"₹2500-6000",s:"⭐⭐⭐⭐⭐",b:"Fastest",best:true},{m:"🚂 Train",d:"7 hrs",c:"₹200-1500",s:"⭐⭐⭐⭐",b:"Budget"},{m:"🚌 Bus",d:"8 hrs",c:"₹400-800",s:"⭐⭐⭐",b:"Cheapest"},{m:"🚕 Taxi",d:"7 hrs",c:"₹6000-9000",s:"⭐⭐⭐⭐⭐",b:"Comfort"}],
+  "Vijayawada-Hyderabad":[{m:"🚂 Train",d:"5-6 hrs",c:"₹150-1200",s:"⭐⭐⭐⭐",b:"Best Value",best:true},{m:"🚌 Bus",d:"4-5 hrs",c:"₹350-600",s:"⭐⭐⭐",b:"Frequent"},{m:"✈️ Flight",d:"45 min",c:"₹2500-5000",s:"⭐⭐⭐⭐⭐",b:"Fastest"},{m:"🚕 Taxi",d:"4-5 hrs",c:"₹4500-7000",s:"⭐⭐⭐⭐⭐",b:"Comfort"}],
+  "Hyderabad-Vijayawada":[{m:"🚂 Train",d:"5-6 hrs",c:"₹150-1200",s:"⭐⭐⭐⭐",b:"Best Value",best:true},{m:"🚌 Bus",d:"4-5 hrs",c:"₹350-600",s:"⭐⭐⭐",b:"Frequent"},{m:"✈️ Flight",d:"45 min",c:"₹2500-5000",s:"⭐⭐⭐⭐⭐",b:"Fastest"},{m:"🚕 Taxi",d:"4-5 hrs",c:"₹4500-7000",s:"⭐⭐⭐⭐⭐",b:"Comfort"}],
+  "Chennai-Vijayawada":  [{m:"🚂 Train",d:"5-6 hrs",c:"₹250-1800",s:"⭐⭐⭐⭐",b:"Best Value",best:true},{m:"🚌 Bus",d:"6-7 hrs",c:"₹500-900",s:"⭐⭐⭐",b:"Frequent"},{m:"✈️ Flight",d:"1 hr",c:"₹3000-7000",s:"⭐⭐⭐⭐⭐",b:"Fastest"},{m:"🚕 Taxi",d:"6-7 hrs",c:"₹7000-10000",s:"⭐⭐⭐⭐⭐",b:"Comfort"}],
+  "default":             [{m:"🚂 Train",d:"Varies",c:"₹100-2000",s:"⭐⭐⭐⭐",b:"Recommended",best:true},{m:"🚌 Bus",d:"Varies",c:"₹50-1500",s:"⭐⭐⭐",b:"Budget"},{m:"🚕 Taxi",d:"Varies",c:"₹500-10000",s:"⭐⭐⭐⭐⭐",b:"Comfort"}]
+};
+
+function getTransport(src,dst){return transportData[src+"-"+dst]||transportData["default"];}
+
+// ===== TIPS =====
+const tipsData = ["📱 Download IRCTC app for train bookings","🎒 Pack light cotton clothes for South India","💧 Always carry a water bottle","🌅 Visit temples early morning (6-9 AM)","🚫 Avoid travel during peak hours (8-10 AM, 5-7 PM)","💰 Book tickets 30-60 days in advance for best prices","📸 Carry power bank for long journeys","🏨 Book hotels near railway/bus stations for convenience"];
+
+// ===== MAIN PLAN FUNCTION =====
+async function planTravel(){
+  const src=document.getElementById('source').value;
+  const dst=document.getElementById('destination').value;
+  const tdate=document.getElementById('travelDate').value;
+  if(!src){alert('⚠️ Please select source!');return;}
+  if(!dst){alert('⚠️ Please select destination!');return;}
+  if(src===dst){alert('⚠️ Source and destination must be different!');return;}
+  if(!tdate){alert('⚠️ Please select a travel date!');return;}
+
+  showLoading();
+
+  try{
+    const res=await fetch('/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:src,destination:dst,travel_date:tdate})});
+    if(!res.ok){const e=await res.json();throw new Error(e.detail||'Server error');}
+    const data=await res.json();
+    hideLoading();
+
+    if(!data.success){document.getElementById('errorMsg').textContent=data.error||'Failed';document.getElementById('errorBox').classList.add('active');return;}
+
+    // Weather
+    if(data.weather&&Object.keys(data.weather).length>0) showWeather(data.weather);
+
+    // Route badge
+    const d=new Date(tdate);
+    const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const fdate=`${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    document.getElementById('routeBadge').innerHTML=`<span>📍 ${data.source}</span><span style="font-size:1.4rem">→</span><span>🏁 ${data.destination}</span><span style="font-size:0.85rem;background:rgba(0,0,0,0.2);padding:4px 10px;border-radius:20px;">📅 ${fdate}</span>`;
+    revealSection('routeBadgeSection',100);
+
+    // Info cards
+    const transport=getTransport(src,dst);
+    const best=transport[0];
+    document.getElementById('infoGrid').innerHTML=`
+      <div class="info-card"><div class="ic-icon">🏆</div><div class="ic-title">Best Option</div><div class="ic-value">${best.m}<br>${best.d} · ${best.c}</div></div>
+      <div class="info-card"><div class="ic-icon">💸</div><div class="ic-title">Budget Option</div><div class="ic-value">${transport[transport.length-1].m}<br>${transport[transport.length-1].c}</div></div>
+      <div class="info-card"><div class="ic-icon">🌡️</div><div class="ic-title">Weather Now</div><div class="ic-value">${data.weather?.temperature||'N/A'}<br>${data.weather?.description||'Check forecast'}</div></div>
+      <div class="info-card"><div class="ic-icon">⚡</div><div class="ic-title">AI Response</div><div class="ic-value">Generated in<br>${data.processing_time?.toFixed(1)||'?'}s</div></div>
+    `;
+    revealSection('infoCardsSection',300);
+
+    // Timeline
+    document.getElementById('timeline').innerHTML=`
+      <div class="tl-item"><div class="tl-dot start">📍</div><div class="tl-content"><strong>Start: ${data.source}</strong>Head to nearest bus stand / railway station / airport</div></div>
+      <div class="tl-item"><div class="tl-dot mid">🚌</div><div class="tl-content"><strong>Choose Your Transport</strong>${transport.map(t=>`${t.m} — ${t.d} — ${t.c}`).join('<br>')}</div></div>
+      <div class="tl-item"><div class="tl-dot mid">🌤️</div><div class="tl-content"><strong>Weather at Destination</strong>${data.weather?.temperature||'N/A'} · ${data.weather?.description||'Check before travel'} · Humidity: ${data.weather?.humidity||'N/A'}</div></div>
+      <div class="tl-item"><div class="tl-dot end">🏁</div><div class="tl-content"><strong>Arrive: ${data.destination}</strong>Enjoy your trip! Check local transport options on arrival.</div></div>
+    `;
+    revealSection('timelineSection',500);
+
+    // Transport table
+    document.getElementById('transportBody').innerHTML=transport.map(t=>`
+      <tr><td>${t.m}${t.best?'<span class="badge-best">BEST</span>':''}</td><td>${t.d}</td><td>${t.c}</td>
+      <td>${t.s}</td><td>${t.b}</td></tr>`).join('');
+    revealSection('tableSection',700);
+
+    // AI Plan
+    document.getElementById('aiPlanText').textContent=data.travel_plan;
+    document.getElementById('procTime').textContent=`⚡ Generated in ${data.processing_time?.toFixed(2)||'?'} seconds`;
+    revealSection('aiPlanSection',900);
+
+    // Tips
+    document.getElementById('tipsGrid').innerHTML=tipsData.map(t=>`<div class="tip-item">${t}</div>`).join('');
+    revealSection('tipsSection',1100);
+
+    document.getElementById('routeBadgeSection').scrollIntoView({behavior:'smooth'});
+
+  }catch(err){
+    hideLoading();
+    document.getElementById('errorMsg').textContent=err.message||'Unexpected error';
+    document.getElementById('errorBox').classList.add('active');
+  }
+}
+
+// ===== CHATBOX =====
+const chatKnowledge = {
+  "date":"Select your travel date using the 📅 date picker in the form. You cannot select past dates. The app shows if it's a weekend or how many days away your trip is!",
+  "when":"Select your travel date using the 📅 date picker. It helps plan your journey better and shows weekend/weekday info.",
+  "how to use":"Select your source city, destination, travel date, then click 🚀 Plan My Travel. The AI will generate a complete travel plan in 15-30 seconds!",
+  "cities":"We cover 6 cities: Krishnankoil, Madurai, Chennai, Vuyyuru, Vijayawada, and Hyderabad.",
+  "available":"We cover 6 cities: Krishnankoil, Madurai, Chennai, Vuyyuru, Vijayawada, and Hyderabad.",
+  "cheapest":"Bus is usually the cheapest option. For example Chennai→Madurai bus costs ₹400-800. Trains are also budget-friendly at ₹200-1500.",
+  "cheap":"Bus is usually the cheapest option. Trains are also very affordable.",
+  "fastest":"Flights are fastest for long routes (1 hour). For shorter routes like Vuyyuru→Vijayawada, bus/train takes only 30-40 minutes.",
+  "flight":"Flights are available for Chennai↔Madurai, Chennai↔Vijayawada, Vijayawada↔Hyderabad. Book 3-4 weeks in advance for best prices.",
+  "train":"Trains are the most popular option. Book on IRCTC app 30-60 days in advance. Tatkal booking opens 1 day before travel.",
+  "bus":"Government and private buses are available. Private Volvo/AC buses are more comfortable. Book 1-2 days in advance.",
+  "weather":"Best time to travel South India is October to February. Avoid April-June (extreme heat). Carry umbrella during July-September monsoon.",
+  "best time":"October to February is the best time to visit all cities. Weather is pleasant and perfect for sightseeing.",
+  "hyderabad":"Hyderabad is famous for Biryani, Charminar, Golconda Fort. Best visited October-February. Metro connectivity is excellent.",
+  "madurai":"Madurai is famous for Meenakshi Temple. Visit early morning 6-9 AM. Famous for Jigarthanda drink and silk textiles.",
+  "chennai":"Chennai has Marina Beach (2nd longest in world), great filter coffee, and excellent connectivity by all transport modes.",
+  "vijayawada":"Vijayawada is known for Kanaka Durga Temple, spicy Andhra food, and Krishna River boat rides.",
+  "safety":"Always share your travel itinerary with family. Use registered taxis/autos. Avoid traveling alone late at night. Keep emergency numbers: Police 100, Ambulance 108.",
+  "safe":"South India is generally safe for travelers. Use registered transport, keep valuables secure, and stay in well-reviewed hotels.",
+  "cost":"Budget travel costs ₹1000-1500/day (accommodation+food+transport). Mid-range is ₹3000-5000/day. Luxury is ₹8000+/day.",
+  "budget":"Budget travel: Accommodation ₹500-1000, Food ₹300-500, Local transport ₹200-300 per day.",
+  "pack":"Pack light cotton clothes, sunscreen, water bottle, power bank, comfortable shoes, and basic medicines. Carry umbrella during monsoon.",
+  "food":"South Indian food is amazing! Try idli-dosa in Chennai, Jigarthanda in Madurai, Pesarattu in Vijayawada, and Biryani in Hyderabad.",
+  "hotel":"Book hotels near railway/bus stations for easy connectivity. Use MakeMyTrip or OYO for budget options.",
+  "hello":"Hello! 👋 I'm your travel assistant. Ask me about routes, transport, weather, tips, or how to use this app!",
+  "hi":"Hi there! 👋 How can I help you plan your trip today?",
+  "thanks":"You're welcome! 😊 Have a wonderful trip!",
+  "thank":"You're welcome! 😊 Happy travels!",
+  "help":"I can help you with: routes between cities, transport options, travel costs, weather advice, packing tips, food recommendations, and how to use this app. Just ask!"
+};
+
+function getBotReply(msg){
+  const lower=msg.toLowerCase();
+  for(const key in chatKnowledge){
+    if(lower.includes(key)) return chatKnowledge[key];
+  }
+  return "Great question! For detailed travel plans, use the dropdowns above and click 🚀 Plan My Travel. I can also answer questions about routes, costs, weather, safety, food, and packing tips. Try asking something specific!";
+}
+
+function toggleChat(){
+  const w=document.getElementById('chatWindow');
+  w.classList.toggle('open');
+}
+
+function quickAsk(q){
+  document.getElementById('chatInput').value=q;
+  sendChat();
+}
+
+function addMsg(text,type){
+  const div=document.createElement('div');
+  div.className=`msg ${type}`;
+  div.textContent=text;
+  const msgs=document.getElementById('chatMessages');
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+function sendChat(){
+  const input=document.getElementById('chatInput');
+  const msg=input.value.trim();
+  if(!msg) return;
+  addMsg(msg,'user');
+  input.value='';
+  // Show typing indicator
+  const typing=document.createElement('div');
+  typing.className='msg typing';
+  typing.id='typing';
+  typing.textContent='✍️ Typing...';
+  document.getElementById('chatMessages').appendChild(typing);
+  document.getElementById('chatMessages').scrollTop=99999;
+  setTimeout(()=>{
+    const t=document.getElementById('typing');
+    if(t) t.remove();
+    addMsg(getBotReply(msg),'bot');
+  },800);
+}
+</script>
+</body>
+</html>

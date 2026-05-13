@@ -1,0 +1,90 @@
+TRAVEL ROUTES DATABASE
+======================
+
+Route: Krishnankoil to Madurai
+Distance: 45 km
+Duration: 1 hour
+Transport Options:
+- Bus: Available every 30 minutes, fare ₹50-80
+- Train: Limited service, 2 trains daily, fare ₹30-50
+- Taxi: Available, fare ₹800-1200
+Best Route: NH38 via Srivilliputtur
+Peak Hours: 8-10 AM, 5-7 PM
+
+Route: Madurai to Chennai
+Distance: 460 km
+Duration: 7-8 hours by road, 7 hours by train
+Transport Options:
+- Bus: Multiple operators (Government and Private), fare ₹400-800
+- Train: 10+ trains daily, fare ₹200-1500 (depending on class)
+- Flight: 3-4 flights daily, duration 1 hour, fare ₹2500-6000
+- Taxi: Available, fare ₹6000-9000
+Best Route: NH38 and NH44
+Major Stops: Dindigul, Trichy, Villupuram
+Peak Travel Season: October to March
+
+Route: Chennai to Vijayawada
+Distance: 430 km
+Duration: 6-7 hours by road, 5-6 hours by train
+Transport Options:
+- Bus: Frequent services, fare ₹500-900
+- Train: 15+ trains daily, fare ₹250-1800
+- Flight: 2-3 flights daily, duration 1 hour, fare ₹3000-7000
+- Taxi: Available, fare ₹7000-10000
+Best Route: NH16 (East Coast Road)
+Major Stops: Nellore, Ongole
+
+Route: Vijayawada to Hyderabad
+Distance: 275 km
+Duration: 4-5 hours by road, 5-6 hours by train
+Transport Options:
+- Bus: Very frequent, fare ₹350-600
+- Train: 20+ trains daily, fare ₹150-1200
+- Flight: 1-2 flights daily, duration 45 minutes, fare ₹2500-5000
+- Taxi: Available, fare ₹4500-7000
+Best Route: NH65
+Major Stops: Guntur, Suryapet
+
+Route: Vuyyuru to Vijayawada
+Distance: 25 km
+Duration: 30-40 minutes
+Transport Options:
+- Bus: Every 15 minutes, fare ₹20-40
+- Train: Multiple trains, fare ₹10-30
+- Auto/Taxi: Available, fare ₹300-500
+Best Route: NH16
+
+Route: Krishnankoil to Chennai
+Distance: 500 km
+Duration: 8-9 hours by road
+Transport Options:
+- Bus: Limited direct service, fare ₹600-1000
+- Train: Via Madurai, 2-3 connections daily
+- Flight: No direct flights, connect via Madurai
+Best Route: Via Madurai on NH38 then NH44
+Recommendation: Break journey at Madurai
+
+Route: Hyderabad to Madurai
+Distance: 780 km
+Duration: 12-13 hours by road, 14-15 hours by train
+Transport Options:
+- Bus: Limited overnight services, fare ₹900-1500
+- Train: 2-3 trains daily, fare ₹400-2000
+- Flight: 1-2 flights daily (may have layovers), fare ₹4000-8000
+Best Route: NH44
+Major Stops: Kurnool, Anantapur, Bangalore (alternate route)
+
+Route: Vuyyuru to Hyderabad
+Distance: 300 km
+Duration: 5-6 hours
+Transport Options:
+- Bus: Via Vijayawada, fare ₹400-700
+- Train: Via Vijayawada, multiple options
+Best Route: Via Vijayawada on NH16 then NH65
+
+General Travel Tips:
+- Book train tickets in advance (60 days before travel)
+- Night buses available for long routes
+- Flight prices vary significantly based on booking time
+- Shared taxis available for shorter routes
+- During festivals, book 2-3 weeks in advance
