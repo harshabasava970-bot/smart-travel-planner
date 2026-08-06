@@ -58,9 +58,8 @@ def check_env_file():
             shutil.copy(".env.example", ".env")
             ok(".env file created from .env.example")
         else:
-            # Create minimal .env
             with open(".env", "w") as f:
-                f.write("OPENAI_API_KEY=your_openai_api_key_here\n")
+                f.write("GROQ_API_KEY=your_groq_api_key_here\n")
                 f.write("OPENWEATHER_API_KEY=your_openweather_api_key_here\n")
             ok(".env file created")
     else:
@@ -70,20 +69,19 @@ def check_env_file():
     from dotenv import load_dotenv
     load_dotenv()
 
-    openai_key = os.getenv("OPENAI_API_KEY", "")
+    groq_key    = os.getenv("GROQ_API_KEY", "")
     weather_key = os.getenv("OPENWEATHER_API_KEY", "")
 
-    if not openai_key or openai_key == "your_openai_api_key_here":
-        warn("OPENAI_API_KEY not configured in .env")
-        warn("The RAG pipeline requires a valid OpenAI API key.")
-        warn("Get one at: https://platform.openai.com/api-keys")
+    if not groq_key or groq_key == "your_groq_api_key_here":
+        warn("GROQ_API_KEY not configured in .env")
+        warn("Get a FREE key (no credit card) at: https://console.groq.com/keys")
     else:
-        ok("OPENAI_API_KEY is configured")
+        ok("GROQ_API_KEY is configured")
 
     if not weather_key or weather_key == "your_openweather_api_key_here":
-        warn("OPENWEATHER_API_KEY not configured in .env")
-        warn("Live weather will be unavailable without this key.")
-        warn("Get one at: https://openweathermap.org/api")
+        warn("OPENWEATHER_API_KEY not configured (optional)")
+        warn("Live weather unavailable — app still works without it.")
+        warn("Get FREE key at: https://openweathermap.org/api")
     else:
         ok("OPENWEATHER_API_KEY is configured")
 
@@ -126,8 +124,8 @@ def print_next_steps():
   {BOLD}1. Configure API Keys:{RESET}
      Edit the .env file and add your keys:
      
-     {YELLOW}OPENAI_API_KEY=sk-...your-key...{RESET}
-     {YELLOW}OPENWEATHER_API_KEY=...your-key...{RESET}
+     {YELLOW}GROQ_API_KEY=gsk_...your-key...{RESET}   (FREE at console.groq.com)
+     {YELLOW}OPENWEATHER_API_KEY=...your-key...{RESET} (optional, FREE)
 
   {BOLD}2. Start the Server:{RESET}
      {GREEN}python main.py{RESET}

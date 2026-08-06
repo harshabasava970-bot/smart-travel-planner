@@ -1,4 +1,5 @@
 # Render.com deployment for Smart Travel Planner
+# Auto-deploys from GitHub on every push to main
 services:
   - type: web
     name: smart-travel-planner
@@ -6,10 +7,18 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     plan: free
+    healthCheckPath: /health
     envVars:
-      - key: GROQ_API_KEY
-        sync: false
-      - key: OPENWEATHER_API_KEY
-        sync: false
       - key: PYTHON_VERSION
         value: "3.11.9"
+      - key: GROQ_API_KEY
+        sync: false          # set manually in Render dashboard
+      - key: OPENWEATHER_API_KEY
+        sync: false          # optional — set manually in Render dashboard
+      - key: HF_TOKEN
+        sync: false          # optional — speeds up model download
+      # Cache HuggingFace models between deploys (avoids re-downloading)
+      - key: HF_HOME
+        value: /opt/render/project/.cache/huggingface
+      - key: TRANSFORMERS_CACHE
+        value: /opt/render/project/.cache/huggingface
