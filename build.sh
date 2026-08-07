@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -e
 
-echo "==> Installing Rust toolchain..."
-curl https://sh.rustup.rs -sSf | sh -s -- -y --default-toolchain stable
-source "$HOME/.cargo/env"
-export PATH="$HOME/.cargo/bin:$PATH"
+# Rust is already installed on Render — just add it to PATH
+export PATH="/usr/local/cargo/bin:$HOME/.cargo/bin:$PATH"
+export CARGO_HOME="/usr/local/cargo"
 
+echo "==> Rust version: $(rustc --version 2>/dev/null || echo 'not found')"
 echo "==> Upgrading pip..."
 pip install --upgrade pip setuptools wheel
 
