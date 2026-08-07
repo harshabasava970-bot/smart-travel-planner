@@ -1,16 +1,19 @@
 services:
   - type: web
     name: smart-travel-planner
-    runtime: docker
-    dockerfilePath: ./Dockerfile
+    runtime: python
+    buildCommand: "bash build.sh"
+    startCommand: "uvicorn main:app --host 0.0.0.0 --port $PORT"
     plan: free
     healthCheckPath: /health
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
       - key: GROQ_API_KEY
         sync: false
       - key: OPENWEATHER_API_KEY
         sync: false
       - key: HF_HOME
-        value: /app/.cache/huggingface
+        value: /opt/render/project/.cache/huggingface
       - key: TRANSFORMERS_CACHE
-        value: /app/.cache/huggingface
+        value: /opt/render/project/.cache/huggingface
