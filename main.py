@@ -9,7 +9,7 @@ This is the main application file that handles:
 
 import os
 import logging
-from typing import Dict
+from typing import Dict, Optional
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -118,7 +118,7 @@ class TravelResponse(BaseModel):
     weather: Dict
     travel_plan: str
     processing_time: float
-    error: str = None
+    error: Optional[str] = None
 
 
 def get_weather_data(location: str, travel_date: str = None) -> Dict:
