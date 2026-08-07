@@ -1,149 +1,114 @@
 """
-RAG (Retrieval Augmented Generation) Implementation
-Supports both OpenAI and Groq (free) as LLM providers.
-Set USE_GROQ=true in .env to use Groq for free.
+RAG Implementation using TF-IDF + Groq (no FAISS, no sentence-transformers, no Rust deps)
+Pure Python + scikit-learn — works on any platform including Render free tier.
 """
 
 import os
-from typing import List, Dict
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_community.vectorstores import FAISS
-from langchain_community.embeddings import HuggingFaceEmbeddings
-from langchain_community.document_loaders import TextLoader, DirectoryLoader
-from langchain_core.prompts import PromptTemplate
-from langchain_core.runnables import RunnablePassthrough
-from langchain_core.output_parsers import StrOutputParser
+import re
 import logging
+from typing import List, Dict
+from pathlib import Path
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+from langchain_groq import ChatGroq
+from langchain_core.prompts import PromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+from dotenv import load_dotenv
 
+load_dotenv()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# ── Set HuggingFace token for faster downloads ──────────────
-# Load .env first so HF_TOKEN is available before model download
-from dotenv import load_dotenv
-load_dotenv()
 
-hf_token = os.getenv("HF_TOKEN", "")
-if hf_token and hf_token != "your_huggingface_token_here":
-    os.environ["HUGGINGFACEHUB_API_TOKEN"] = hf_token
-    os.environ["HF_TOKEN"] = hf_token
-    # Set token for huggingface_hub library directly
-    try:
-        from huggingface_hub import login
-        login(token=hf_token, add_to_git_credential=False)
-        logger.info("HuggingFace token set — faster downloads enabled ✅")
-    except Exception:
-        os.environ["HF_TOKEN"] = hf_token
-        logger.info("HuggingFace token set via env ✅")
-else:
-    logger.warning("HF_TOKEN not set — downloads may be slow")
+class Document:
+    """Simple document container."""
+    def __init__(self, content: str, metadata: dict = None):
+        self.page_content = content
+        self.metadata = metadata or {}
 
 
 class TravelRAG:
     """
-    Travel RAG system supporting OpenAI and Groq (free) as LLM backends.
+    Travel RAG system using TF-IDF retrieval + Groq LLM.
+    No FAISS, no sentence-transformers, no Rust compilation needed.
     """
 
-    def __init__(self, openai_api_key: str = None, groq_api_key: str = None):
-        self.openai_api_key = openai_api_key
-        self.groq_api_key   = groq_api_key
-        self.embeddings     = None
-        self.vectorstore    = None
-        self.rag_chain      = None
+    def __init__(self, groq_api_key: str = None, openai_api_key: str = None):
+        self.groq_api_key = groq_api_key
         self.knowledge_base_path = "knowledge_base"
+        self.documents: List[Document] = []
+        self.chunks: List[str] = []
+        self.vectorizer = TfidfVectorizer(
+            ngram_range=(1, 2),
+            max_features=10000,
+            stop_words='english',
+        )
+        self.tfidf_matrix = None
+        self.llm = None
+        self.chain = None
         self._initialize_rag()
 
-    # ──────────────────────────────────────────
-    def _initialize_rag(self):
-        logger.info("Initializing RAG system...")
+    def _load_documents(self) -> List[Document]:
+        kb_path = Path(self.knowledge_base_path)
+        if not kb_path.exists():
+            raise FileNotFoundError(f"Knowledge base folder '{self.knowledge_base_path}' not found")
 
+        docs = []
+        for txt_file in sorted(kb_path.glob("**/*.txt")):
+            try:
+                content = txt_file.read_text(encoding="utf-8")
+                docs.append(Document(content=content, metadata={"source": txt_file.name}))
+                logger.info(f"Loaded: {txt_file.name} ({len(content)} chars)")
+            except Exception as e:
+                logger.warning(f"Could not read {txt_file}: {e}")
+
+        if not docs:
+            raise ValueError("No .txt files found in knowledge_base folder")
+        return docs
+
+    def _split_into_chunks(self, documents: List[Document], chunk_size: int = 800, overlap: int = 100) -> List[str]:
+        chunks = []
+        for doc in documents:
+            text = doc.page_content
+            # Split on double newlines first (paragraphs)
+            paragraphs = re.split(r'\n\n+', text)
+            current = ""
+            for para in paragraphs:
+                if len(current) + len(para) < chunk_size:
+                    current += "\n\n" + para if current else para
+                else:
+                    if current.strip():
+                        chunks.append(current.strip())
+                    # Overlap: keep last overlap chars
+                    current = current[-overlap:] + "\n\n" + para if overlap else para
+            if current.strip():
+                chunks.append(current.strip())
+        return chunks
+
+    def _initialize_rag(self):
+        logger.info("Initializing RAG system (TF-IDF + Groq)...")
+
+        # Load and chunk documents
         documents = self._load_documents()
         logger.info(f"Loaded {len(documents)} documents")
 
-        splitter = RecursiveCharacterTextSplitter(
-            chunk_size=1000, chunk_overlap=200
-        )
-        texts = splitter.split_documents(documents)
-        logger.info(f"Split into {len(texts)} text chunks")
+        self.chunks = self._split_into_chunks(documents)
+        logger.info(f"Split into {len(self.chunks)} chunks")
 
-        # ── FREE local embeddings (no API key needed) ──
-        # Uses sentence-transformers model downloaded once to your machine
-        logger.info("Loading local embedding model...")
-        self.embeddings = HuggingFaceEmbeddings(
-            model_name="all-MiniLM-L6-v2",   # small, fast, accurate
-            model_kwargs={"device": "cpu"},
-            encode_kwargs={"normalize_embeddings": True},
-        )
-        logger.info("Local embedding model loaded ✅")
+        # Build TF-IDF index
+        self.tfidf_matrix = self.vectorizer.fit_transform(self.chunks)
+        logger.info(f"TF-IDF matrix: {self.tfidf_matrix.shape}")
 
-        self.vectorstore = FAISS.from_documents(
-            documents=texts, embedding=self.embeddings
-        )
-        logger.info("FAISS vector store created successfully")
-
-        self._setup_rag_chain()
-        logger.info("RAG system initialized successfully!")
-
-    # ──────────────────────────────────────────
-    def _load_documents(self) -> List:
-        if not os.path.exists(self.knowledge_base_path):
-            raise FileNotFoundError(
-                f"Knowledge base folder '{self.knowledge_base_path}' not found"
-            )
-
-        loader = DirectoryLoader(
-            self.knowledge_base_path,
-            glob="**/*.txt",
-            loader_cls=TextLoader,
-            loader_kwargs={"encoding": "utf-8"},
-        )
-        documents = loader.load()
-
-        if not documents:
-            raise ValueError("No documents found in knowledge_base folder")
-
-        return documents
-
-    # ──────────────────────────────────────────
-    def _setup_rag_chain(self):
-        """
-        Build the RAG chain.
-        Uses Groq (free) if GROQ_API_KEY is set, otherwise falls back to OpenAI.
-        """
-
-        # ── Choose LLM ──────────────────────────
-        use_groq = bool(
-            self.groq_api_key
-            and self.groq_api_key != "your_groq_api_key_here"
+        # Setup Groq LLM
+        self.llm = ChatGroq(
+            model_name="llama-3.1-8b-instant",
+            temperature=0.7,
+            groq_api_key=self.groq_api_key,
         )
 
-        if use_groq:
-            try:
-                from langchain_groq import ChatGroq
-                llm = ChatGroq(
-                    model_name="llama-3.1-8b-instant",   # current free model on Groq
-                    temperature=0.7,
-                    groq_api_key=self.groq_api_key,
-                )
-                logger.info("Using Groq (llama-3.1-8b-instant) as LLM — FREE tier")
-            except ImportError:
-                logger.warning(
-                    "langchain-groq not installed. "
-                    "Run: pip install langchain-groq  — falling back to OpenAI"
-                )
-                use_groq = False
-
-        if not use_groq:
-            from langchain_openai import ChatOpenAI
-            llm = ChatOpenAI(
-                model_name="gpt-3.5-turbo",
-                temperature=0.7,
-                openai_api_key=self.openai_api_key,
-            )
-            logger.info("Using OpenAI (gpt-3.5-turbo) as LLM")
-
-        # ── Prompt ──────────────────────────────
-        prompt_template = """You are an expert travel planner for South India.
+        # Build chain
+        prompt = PromptTemplate(
+            template="""You are an expert travel planner for South India.
 Use the context below to answer the travel planning question.
 
 Context:
@@ -151,48 +116,41 @@ Context:
 
 Question: {question}
 
-Provide a comprehensive travel plan with these sections:
+Provide a comprehensive travel plan with:
 1. Best Route - optimal path with distance and duration
 2. Transport Options - bus, train, flight, taxi with fares
 3. Estimated Travel Time - for each transport mode
 4. Weather Advice - what to expect and what to pack
 5. Travel Tips - important tips specific to this journey
 
-Answer:"""
-
-        prompt = PromptTemplate(
-            template=prompt_template,
+Answer:""",
             input_variables=["context", "question"],
         )
 
-        retriever = self.vectorstore.as_retriever(search_kwargs={"k": 5})
+        self.chain = prompt | self.llm | StrOutputParser()
+        logger.info("RAG system initialized successfully!")
 
-        def format_docs(docs):
-            return "\n\n".join(doc.page_content for doc in docs)
+    def _similarity_search(self, query: str, k: int = 5) -> List[str]:
+        """Find top-k most relevant chunks using TF-IDF cosine similarity."""
+        query_vec = self.vectorizer.transform([query])
+        scores = cosine_similarity(query_vec, self.tfidf_matrix).flatten()
+        top_indices = scores.argsort()[-k:][::-1]
+        return [self.chunks[i] for i in top_indices if scores[i] > 0]
 
-        # Modern LCEL chain (no deprecated RetrievalQA)
-        self.rag_chain = (
-            {"context": retriever | format_docs, "question": RunnablePassthrough()}
-            | prompt
-            | llm
-            | StrOutputParser()
-        )
-
-        logger.info("RAG chain ready")
-
-    # ──────────────────────────────────────────
-    def get_travel_plan(
-        self, source: str, destination: str, weather_info: str = ""
-    ) -> Dict:
+    def get_travel_plan(self, source: str, destination: str, weather_info: str = "") -> Dict:
         try:
             query = (
                 f"Plan travel from {source} to {destination}. "
-                f"Current weather at destination: {weather_info}. "
+                f"Weather at destination: {weather_info}. "
                 f"Include best route, all transport options with fares, "
                 f"travel time, weather advice, and safety tips."
             )
             logger.info(f"Processing: {source} -> {destination}")
-            answer = self.rag_chain.invoke(query)
+
+            relevant_chunks = self._similarity_search(query, k=5)
+            context = "\n\n---\n\n".join(relevant_chunks) if relevant_chunks else "No specific route data found."
+
+            answer = self.chain.invoke({"context": context, "question": query})
 
             return {
                 "success": True,
@@ -210,49 +168,4 @@ Answer:"""
             }
 
     def search_similar_routes(self, query: str, k: int = 3) -> List[str]:
-        try:
-            docs = self.vectorstore.similarity_search(query, k=k)
-            return [doc.page_content for doc in docs]
-        except Exception as e:
-            logger.error(f"Error searching: {str(e)}")
-            return []
-
-
-# ──────────────────────────────────────────────
-# Quick test — run:  python rag.py
-# ──────────────────────────────────────────────
-def test_rag_system():
-    from dotenv import load_dotenv
-    load_dotenv()
-
-    groq_key = os.getenv("GROQ_API_KEY", "")
-
-    if not groq_key or groq_key == "your_groq_api_key_here":
-        print("❌ GROQ_API_KEY missing in .env")
-        print("   Get it FREE (no card) at: https://console.groq.com")
-        return
-
-    print("ℹ️  Using Groq as LLM (FREE) + local embeddings (FREE)")
-
-    try:
-        print("🔄 Testing RAG system...")
-        rag = TravelRAG(groq_api_key=groq_key)
-        print("✅ RAG system initialized successfully!")
-
-        print("\n🔄 Testing travel plan generation...")
-        result = rag.get_travel_plan("Chennai", "Madurai", "Sunny, 32°C")
-
-        if result["success"]:
-            print("✅ Travel plan generated successfully!")
-            print(f"\n📍 Route: {result['source']} → {result['destination']}")
-            print(f"\n📝 Plan:\n{result['travel_plan']}")
-        else:
-            print(f"❌ {result.get('message')}")
-            print(f"   Detail: {result.get('error')}")
-
-    except Exception as e:
-        print(f"❌ Test failed: {str(e)}")
-
-
-if __name__ == "__main__":
-    test_rag_system()
+        return self._similarity_search(query, k)
